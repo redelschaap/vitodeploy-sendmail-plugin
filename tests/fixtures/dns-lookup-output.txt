@@ -1,0 +1,36 @@
+::VITO-SENDMAIL Q TXT gmail.com
+"yahoo-verification-key=dKYwfVbaxatmcXiXy6LDAxMRirqpOq5tj98iJv9qWVk="
+"_n365txknyxaxmmyyn7czzugzuiap479"
+"v=spf1 redirect=_spf.google.com"
+"globalsign-smime-dv=CDYX+XFHUw2wml6/Gb8+59BsH31KzUr6c1l2BPvqKX8="
+"yahoo-verification-key=+eZwIPSgRxkAUzDtqT8Qhk+j4A1JF6V/wtGoyGTkELY="
+::VITO-SENDMAIL RC 0
+::VITO-SENDMAIL Q TXT _dmarc.gmail.com
+"v=DMARC1; p=none; sp=quarantine; rua=mailto:mailauth-reports@google.com"
+::VITO-SENDMAIL RC 0
+::VITO-SENDMAIL Q PTR 1.1.1.1
+one.one.one.one.
+::VITO-SENDMAIL RC 0
+::VITO-SENDMAIL Q A one.one.one.one
+1.1.1.1
+1.0.0.1
+::VITO-SENDMAIL RC 0
+::VITO-SENDMAIL Q MX gmail.com
+40 alt4.gmail-smtp-in.l.google.com.
+10 alt1.gmail-smtp-in.l.google.com.
+20 alt2.gmail-smtp-in.l.google.com.
+30 alt3.gmail-smtp-in.l.google.com.
+5 gmail-smtp-in.l.google.com.
+::VITO-SENDMAIL RC 0
+::VITO-SENDMAIL Q TXT nonexistent-72296056.example.com
+::VITO-SENDMAIL RC 0
+::VITO-SENDMAIL KEYFILE example.test vito-web-1-202612
+
+::VITO-SENDMAIL RC 1
+::VITO-SENDMAIL KEYFILE example.test missing
+
+::VITO-SENDMAIL RC 1
+::VITO-SENDMAIL PORT25
+nc: connect to gmail-smtp-in.l.google.com (142.250.27.26) port 25 (tcp) timed out: Operation now in progress
+::VITO-SENDMAIL RC 1
+::VITO-SENDMAIL END

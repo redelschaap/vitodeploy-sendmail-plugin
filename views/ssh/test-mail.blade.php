@@ -24,7 +24,9 @@ MESSAGE_ID="<vito-test-$(date +%s)-$RANDOM@$MAILHOST>"
 echo "$MARKER MESSAGE-ID $MESSAGE_ID"
 
 sendmail_log() {
-    if sudo test -r /var/log/mail.log; then
+    # -f, not -r: the Rust coreutils "test" on Ubuntu 26.04 reports -r as false for root
+    # on files like mail.log (640 syslog:adm), although root can read them.
+    if sudo test -f /var/log/mail.log; then
         sudo tail -n 2000 /var/log/mail.log
     else
         sudo journalctl --since "-10 min" --no-pager -o short 2> /dev/null || true

@@ -71,6 +71,12 @@ test('rendered scripts print the markers the parsers expect', function () {
         ->and($generate)->toContain('"*@$DOMAIN"');
 });
 
+test('scripts do not rely on "sudo test -r/-w"', function (string $view, array $data) {
+    // The Rust coreutils "test" (Ubuntu 26.04) answers -r/-w from the permission
+    // bits, so root gets "false" for files such as /var/log/mail.log.
+    expect(view($view, $data)->render())->not->toMatch('/sudo test -[rw] /');
+})->with(sendmailScripts());
+
 test('hostile values only appear single-quoted', function () {
     $script = view('sendmail::ssh.dkim-generate', ['domain' => "x'; touch /tmp/pwned; echo '", 'selector' => 'vito', 'activate' => true])->render();
 

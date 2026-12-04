@@ -39,7 +39,7 @@ class RotateDkimKey extends MailAction
         return DynamicForm::make([
             DynamicField::make('rotate_info')
                 ->alert()
-                ->description('Rotation takes two steps so no mail is signed with a key that is not in DNS yet: 1) create a new key here, publish its TXT record (see "DNS records") and wait until "Check DNS" reports it as OK; 2) use "Activate DKIM key". The old key keeps signing until then.'),
+                ->description('Rotation takes two steps so no mail is signed with a key that is not in DNS yet: 1) create a new key here, publish its TXT record in "Check DNS records" and wait until the check reports it as OK; 2) use "Activate DKIM key". The old key keeps signing until then.'),
             DynamicField::make('domain')
                 ->select()
                 ->label('Domain')

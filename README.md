@@ -27,7 +27,7 @@ What you get:
 
 1. In Vito, go to **Admin > Plugins**, find **Sendmail (Postfix + DKIM)** under **Community** (or install it from `https://github.com/redelschaap/vitodeploy-sendmail-plugin`), and install and enable it.
 2. Open a server, go to **Services > Install service**, choose **Postfix (send-only)** and install it.
-   - Vito's install dialog only asks for the service and version, so the hostname (`myhostname`) is taken from `hostname -f` on the server. Change it afterwards under **Features > Mail (Postfix + DKIM) > Settings**.
+   - Vito's install dialog only asks for the service and version, so the hostname (`myhostname`) is taken from `hostname -f` on the server. Change it afterwards under **Features > Mail (Postfix + DKIM) > Configure**.
    - If another MTA is installed (for example `exim4`, which some Debian images include), apt replaces it with Postfix.
 3. Go to **Features > Mail (Postfix + DKIM)** on the server for the server-wide settings and keys, and to **Features > Mail** on each site that sends mail.
 
@@ -43,10 +43,9 @@ Postfix, the DKIM keys and the hostname belong to the **server**: one key per se
 
 | Action | What it does |
 |---|---|
-| **Settings** | Set `myhostname` (a fully qualified name such as `mail.example.com`) and whether to send over IPv4 only (default) or IPv4 + IPv6. |
+| **Configure** | Set `myhostname` (a fully qualified name such as `mail.example.com`) and whether to send over IPv4 only (default) or IPv4 + IPv6. |
 | **Generate DKIM key** | Creates a key for a domain (e.g. `example.com`) with a selector (default `vito-<server name>`) and starts signing mail from that domain. |
-| **DNS records** | Shows the records to create, ready to copy. Submitting refreshes the lookups so the SPF/DMARC proposals match your current DNS. |
-| **Check DNS** | Shows the result of the last check; submitting runs a new one. |
+| **Check DNS records** | Shows the records to create per domain, ready to copy, and the results of the last DNS check. Submitting runs a new check, which also updates the SPF/DMARC proposals to your current DNS. |
 | **Send test mail** | Sends a mail with `sendmail` and shows the delivery status and log lines. |
 | **Rotate DKIM key** / **Activate DKIM key** | Replaces a key in two steps (see [DKIM key rotation](#dkim-key-rotation)). |
 | **Delete DKIM key** | Deletes a key (or all keys) after confirmation. |
@@ -59,8 +58,7 @@ Available for every site type that runs an app (not for load balancers and phpMy
 | Action | What it does |
 |---|---|
 | **Set up mail** | Sets the sender address of the site (default `hello@<site domain>`, or a parent domain that already has a key: `app.example.com` → `example.com`). If the domain has no DKIM key yet, it generates one (the box is ticked by default). It shows the settings for the app: `.env` lines for Laravel, `wp_mail_from` for WordPress, `mail()` with `-f` for PHP, and Nodemailer for Node/Bun. |
-| **DNS records** | The records for the site's sender domain, plus hostname and PTR. |
-| **Check DNS** | The DNS check for the site's sender domain (plus the server checks). The results are merged with those of other domains on the Features page of the server. |
+| **Check DNS records** | The records and DNS check for the site's sender domain, plus hostname, PTR and port 25. The results are merged with those of other domains on the Features page of the server. |
 | **Send test mail** | Like the server action, with the site's sender address filled in. |
 
 > _Screenshot placeholder: site Features page with "Mail" and "Set up mail" (`docs/screenshots/site-mail.png`)_
@@ -88,7 +86,7 @@ The domain of `MAIL_FROM_ADDRESS` must be a domain **with an active DKIM key on 
 
 ## DNS setup
 
-Open **DNS records** for the exact values. Per sender domain you need:
+Open **Check DNS records** for the exact values. Per sender domain you need:
 
 1. **DKIM**: a TXT record at `<selector>._domainkey.<domain>` with the public key (`v=DKIM1; h=sha256; k=rsa; p=…`). The value is longer than 255 characters. Most DNS panels split it automatically; for zone files or panels that don't, use the split version (`"…" "…"`) that the plugin shows.
 2. **SPF**: the server's IP must be in the SPF record of the domain: `ip4:<server IPv4>` (and `ip6:<server IPv6>` when sending over IPv6).
@@ -101,11 +99,11 @@ Per server:
 4. **A record for `myhostname`**: `myhostname` (e.g. `mail.example.com`) must resolve to the server's IP (A, and AAAA for IPv6).
 5. **Reverse DNS (PTR)**: the server's IP must point back to `myhostname`, and `myhostname` must resolve to the same IP (forward-confirmed reverse DNS). **PTR records are not part of your DNS zone.** You set them at your hosting provider: in the control panel of the server or IP (often called "Reverse DNS" or "rDNS"), or via their support.
 
-Then run **Check DNS**. DNS changes can take a while to propagate; the check uses `1.1.1.1` from the server, so caches on the Vito host play no role.
+Then click **Check DNS records** in that dialog. DNS changes can take a while to propagate; the check uses `1.1.1.1` from the server, so caches on the Vito host play no role.
 
-> _Screenshot placeholder: "DNS records" guide with the DKIM record (`docs/screenshots/dns-records.png`)_
+> _Screenshot placeholder: "Check DNS records" guide with the DKIM record (`docs/screenshots/dns-records.png`)_
 >
-> _Screenshot placeholder: "Check DNS" results (`docs/screenshots/check-dns.png`)_
+> _Screenshot placeholder: "Check DNS records" results (`docs/screenshots/check-dns.png`)_
 
 ### What the DNS check verifies
 
@@ -135,7 +133,7 @@ Or look in the `Authentication-Results` header for `dkim=pass`, `spf=pass` and `
 Rotation takes two steps, so mail is never signed with a key whose record is not in DNS yet:
 
 1. **Rotate DKIM key** creates a new key with a new selector (default `vito-<server name>-<yyyymm>`). The old key keeps signing.
-2. Publish the new TXT record (see **DNS records**) and wait until **Check DNS** reports it as OK.
+2. Publish the new TXT record (see **Check DNS records**) and wait until the check reports it as OK.
 3. **Activate DKIM key** checks the record again and switches signing to the new key. The old key is marked as old.
 4. After a few days (mail that is still underway may still be verified against the old key), delete the old TXT record and **Delete DKIM key** for the old selector.
 
@@ -149,7 +147,7 @@ Uninstalling purges `postfix`, `opendkim`, `opendkim-tools` and `mailutils` and 
 
 ### Port 25 is blocked
 
-**Check DNS** reports "Outgoing port 25: Error", or the test mail stays `deferred` with `Connection timed out`. Many cloud providers block outgoing port 25 by default to prevent spam. Ask your provider to unblock it; some do so after a support request or once the account is verified. Until then, this server cannot deliver mail directly. You can test it yourself with:
+**Check DNS records** reports "Outgoing port 25: Error", or the test mail stays `deferred` with `Connection timed out`. Many cloud providers block outgoing port 25 by default to prevent spam. Ask your provider to unblock it; some do so after a support request or once the account is verified. Until then, this server cannot deliver mail directly. You can test it yourself with:
 
 ```sh
 nc -vz -w 5 gmail-smtp-in.l.google.com 25
@@ -157,7 +155,7 @@ nc -vz -w 5 gmail-smtp-in.l.google.com 25
 
 ### Mail ends up in spam
 
-- Run **Check DNS** and fix every error and warning: DKIM, SPF, DMARC, PTR and the hostname all matter.
+- Run **Check DNS records** and fix every error and warning: DKIM, SPF, DMARC, PTR and the hostname all matter.
 - Send to [mail-tester.com](https://www.mail-tester.com) for a score with explanations.
 - Make sure the From address uses a domain with an active DKIM key on this server, and that SPF and DKIM pass for that same domain (DMARC alignment).
 - A new IP has no reputation yet. Send low volumes at first, and check whether the IP is on a blocklist (e.g. via mxtoolbox.com).
@@ -166,16 +164,16 @@ nc -vz -w 5 gmail-smtp-in.l.google.com 25
 ### DKIM fails (`dkim=fail` or `dkim=neutral (no key)`)
 
 - `no key for signature`: the TXT record is missing or not propagated yet, or it is published under a different name. Check that the name is `<selector>._domainkey.<domain>` and that your DNS panel did not append the domain twice (`…_domainkey.example.com.example.com`).
-- `signature did not verify` / `bad signature`: the value in DNS differs from the key on the server. The usual cause is a value that was truncated or cut at 255 characters without being split into separate strings. Paste the value again, or use the split version. **Check DNS** compares the published key with the key on the server.
+- `signature did not verify` / `bad signature`: the value in DNS differs from the key on the server. The usual cause is a value that was truncated or cut at 255 characters without being split into separate strings. Paste the value again, or use the split version. **Check DNS records** compares the published key with the key on the server.
 - No DKIM signature at all: the From domain has no active key on this server, or OpenDKIM is not running. Check the OpenDKIM journal on the Logs page, or `systemctl status opendkim`.
 
 ### Missing or wrong reverse DNS (PTR)
 
-Without a PTR record, or with one that does not resolve back to the IP, many receivers (including Gmail and Microsoft) reject the mail or mark it as spam. Set the PTR of the server IP to `myhostname` **at your hosting provider** (it is not a record in your own DNS zone), and make sure `myhostname` has an A record pointing to the same IP. If the PTR points to a name of the provider (like `static.10.2.0.192.clients.provider.net`), you can also change `myhostname` to that name under **Settings**, as long as it resolves back to the IP.
+Without a PTR record, or with one that does not resolve back to the IP, many receivers (including Gmail and Microsoft) reject the mail or mark it as spam. Set the PTR of the server IP to `myhostname` **at your hosting provider** (it is not a record in your own DNS zone), and make sure `myhostname` has an A record pointing to the same IP. If the PTR points to a name of the provider (like `static.10.2.0.192.clients.provider.net`), you can also change `myhostname` to that name under **Configure**, as long as it resolves back to the IP.
 
 ### IPv6
 
-By default Postfix only sends over IPv4 (`inet_protocols = ipv4`). Receivers like Gmail are strict for IPv6 senders: they require a PTR record for the IPv6 address and an `ip6:` entry in SPF. Only switch to "all" under **Settings** after you have set those up; the DNS check then checks IPv6 too.
+By default Postfix only sends over IPv4 (`inet_protocols = ipv4`). Receivers like Gmail are strict for IPv6 senders: they require a PTR record for the IPv6 address and an `ip6:` entry in SPF. Only switch to "all" under **Configure** after you have set those up; the DNS check then checks IPv6 too.
 
 ### Where are the logs?
 
@@ -187,11 +185,11 @@ Postfix settings are changed with `postconf -e`, so manual changes to other sett
 
 | Setting | Value |
 |---|---|
-| `myhostname` | from Settings (default: `hostname -f`) |
+| `myhostname` | from Configure (default: `hostname -f`) |
 | `myorigin` | `$myhostname` |
 | `mydestination` | `localhost` |
 | `inet_interfaces` | `loopback-only` (no mail is accepted from outside) |
-| `inet_protocols` | `ipv4` or `all` (Settings) |
+| `inet_protocols` | `ipv4` or `all` (Configure) |
 | `mynetworks` | `127.0.0.0/8 [::1]/128` |
 | `relayhost` | empty (direct delivery) |
 | `smtp_tls_security_level` | `may` |
@@ -238,6 +236,7 @@ These points were checked against the Vito 4.x source; where the docs differ, th
 
 - `RegisterServiceType::form()` exists, but the service install dialog only sends `name` and `version`, so a service cannot ask for input at install time. That is why `myhostname` is detected and is configurable afterwards.
 - The docs only show `form()` on `RegisterServerFeatureAction`. Vito calls the handler's `form()` on every load of the Features page when the registration has no form. This plugin uses that for per-server forms, which therefore only read the database.
+- Vito uses an action's label for the menu item, the dialog title and the submit button alike, so labels are chosen to read well in all three places ("Configure", "Check DNS records").
 - Server feature actions can only report back through a toast (`session()->flash`). Results (DNS check, test mail) are stored in the service's `type_data` and shown in the action's form.
 - Server features are registered for all servers; each action is only `active()` when Postfix is installed and ready.
 - A service uninstall cannot ask for input, only validate through `deletionRules()`. Deleting DKIM keys therefore is a separate action with a confirmation.

@@ -129,8 +129,8 @@ final class DnsCheck
             return [...$result,
                 'status' => $pending ? self::WARNING : self::ERROR,
                 'message' => $pending
-                    ? "No TXT record found at $name yet. Publish it (see DNS records) before you activate this key."
-                    : "No DKIM TXT record found at $name. Receivers cannot verify the signature, so DKIM fails. Add the record shown under DNS records.",
+                    ? "No TXT record found at $name yet. Publish it (see the guide under \"Check DNS records\") before you activate this key."
+                    : "No DKIM TXT record found at $name. Receivers cannot verify the signature, so DKIM fails. Add the record shown under \"Check DNS records\".",
             ];
         }
 
@@ -316,7 +316,7 @@ final class DnsCheck
         if ($hostname === null || ! Rules::isHostname($hostname)) {
             return [[...$result,
                 'status' => self::ERROR,
-                'message' => 'myhostname "'.($hostname ?? '').'" is not a fully qualified domain name. Set it to a name like mail.example.com under Settings; receivers check it in the SMTP greeting.',
+                'message' => 'myhostname "'.($hostname ?? '').'" is not a fully qualified domain name. Set it to a name like mail.example.com under Configure; receivers check it in the SMTP greeting.',
             ]];
         }
 
@@ -409,7 +409,7 @@ final class DnsCheck
             } elseif ($this->myhostname !== null && $confirmed !== strtolower($this->myhostname)) {
                 $results[] = [...$result,
                     'status' => self::WARNING,
-                    'message' => "$ip points to $confirmed (forward-confirmed), but myhostname is {$this->myhostname}. Make them the same: change the PTR at your hosting provider or change myhostname under Settings.",
+                    'message' => "$ip points to $confirmed (forward-confirmed), but myhostname is {$this->myhostname}. Make them the same: change the PTR at your hosting provider or change myhostname under Configure.",
                 ];
             } else {
                 $results[] = [...$result, 'status' => self::OK, 'message' => "$ip points to $confirmed, which resolves back to $ip."];

@@ -20,7 +20,11 @@ test('registers the service type, feature and actions', function () {
     expect(config('service.services.postfix.type'))->toBe('mail')
         ->and(config('service.services.postfix.handler'))->toBe(Postfix::class)
         ->and(array_column(config('service.services.postfix.config_paths'), 'path'))->toBe(['/etc/postfix/main.cf', '/etc/opendkim.conf'])
-        ->and(config('server.features.sendmail.actions'))->toHaveKeys(['generate-dkim-key', 'check-dns', 'send-test-mail', 'dns-records']);
+        ->and(config('server.features.sendmail.actions'))->toHaveKeys(['generate-dkim-key', 'check-dns-records', 'send-test-mail', 'configure'])
+        ->and(config('server.features.sendmail.actions'))->not->toHaveKeys(['dns-records', 'check-dns', 'settings'])
+        // Vito shows the label on the menu item, as dialog title and on the submit button.
+        ->and(config('server.features.sendmail.actions.configure.label'))->toBe('Configure')
+        ->and(config('server.features.sendmail.actions.check-dns-records.label'))->toBe('Check DNS records');
 });
 
 test('installs postfix as a send-only MTA with OpenDKIM', function () {
@@ -95,16 +99,16 @@ test('mail actions are inactive until postfix is ready', function () {
         ->and($features['sendmail']['actions']['rotate-dkim-key']['active'])->toBeFalse();
 });
 
-test('settings validate the hostname and apply it with postconf', function () {
+test('configure validates the hostname and applies it with postconf', function () {
     SSH::fake("VITO_SENDMAIL_MYHOSTNAME=mail.example.org\n");
     $service = sendmailInstallPostfix($this->server);
 
     $this->actingAs($this->user)
-        ->post(route('server-features.action', [$this->server, 'sendmail', 'settings']), ['myhostname' => 'not a host; reboot', 'inet_protocols' => 'ipv4'])
+        ->post(route('server-features.action', [$this->server, 'sendmail', 'configure']), ['myhostname' => 'not a host; reboot', 'inet_protocols' => 'ipv4'])
         ->assertSessionHasErrors('myhostname');
 
     $this->actingAs($this->user)
-        ->post(route('server-features.action', [$this->server, 'sendmail', 'settings']), ['myhostname' => 'Mail.Example.org', 'inet_protocols' => 'all'])
+        ->post(route('server-features.action', [$this->server, 'sendmail', 'configure']), ['myhostname' => 'Mail.Example.org', 'inet_protocols' => 'all'])
         ->assertSessionDoesntHaveErrors()
         ->assertSessionHas('success');
 

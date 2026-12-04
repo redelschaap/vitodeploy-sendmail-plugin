@@ -91,7 +91,7 @@ final class DnsInstructions
         }
 
         $intro = $key['status'] === MailState::KEY_PENDING
-            ? 'Publish this record, wait until "Check DNS" reports it as OK, then use "Activate DKIM key". '
+            ? 'Publish this record, wait until "Check DNS records" reports it as OK, then use "Activate DKIM key". '
             : '';
 
         return [
@@ -127,7 +127,7 @@ final class DnsInstructions
         if ($fact === null) {
             return [
                 'title' => $title,
-                'description' => "If $domain has no SPF record yet, add this TXT record. If it already has one (a TXT record starting with v=spf1), do not add this one: add \"$mechanismText\" to the existing record before the \"all\" at the end. Run \"Check DNS\" to get a ready-made proposal.".$warning,
+                'description' => "If $domain has no SPF record yet, add this TXT record. If it already has one (a TXT record starting with v=spf1), do not add this one: add \"$mechanismText\" to the existing record before the \"all\" at the end. Run \"Check DNS records\" to get a ready-made proposal.".$warning,
                 'code' => Spf::newRecord($mechanisms),
             ];
         }
@@ -186,7 +186,7 @@ final class DnsInstructions
         return [
             [
                 'title' => 'DMARC: record name (type TXT)',
-                'description' => ($checked ? "$domain has no DMARC record yet. " : "Only add this when $domain has no DMARC record yet; \"Check DNS\" tells you. ")
+                'description' => ($checked ? "$domain has no DMARC record yet. " : "Only add this when $domain has no DMARC record yet; \"Check DNS records\" tells you. ")
                     .self::relativeHint('_dmarc', $domain),
                 'code' => $name,
             ],

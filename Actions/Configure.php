@@ -11,11 +11,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
-class Settings extends MailAction
+class Configure extends MailAction
 {
     public function name(): string
     {
-        return 'Settings';
+        return 'Configure';
     }
 
     public function form(): ?DynamicForm
@@ -28,10 +28,10 @@ class Settings extends MailAction
                 ->description('Postfix only sends mail from this server (inet_interfaces = loopback-only) and delivers it directly to the receiving mail servers. Changes are applied with postconf -e; other settings in main.cf are left alone.'),
             DynamicField::make('myhostname')
                 ->text()
-                ->label('Hostname (myhostname)')
+                ->label('Hostname')
                 ->default($state?->myhostname() ?? '')
                 ->placeholder('mail.example.com')
-                ->description('Fully qualified name used in the SMTP greeting. It must resolve to this server, and the reverse DNS of the server IP should point to it.'),
+                ->description('Postfix myhostname: the fully qualified name used in the SMTP greeting. It must resolve to this server, and the reverse DNS of the server IP should point to it.'),
             DynamicField::make('inet_protocols')
                 ->select()
                 ->label('Send over')
@@ -69,6 +69,6 @@ class Settings extends MailAction
             return;
         }
 
-        $request->session()->flash('success', 'Postfix settings updated. Run "Check DNS" to verify the hostname and reverse DNS.');
+        $request->session()->flash('success', 'Postfix settings updated. Run "Check DNS records" to verify the hostname and reverse DNS.');
     }
 }

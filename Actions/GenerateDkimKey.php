@@ -24,7 +24,7 @@ class GenerateDkimKey extends MailAction
         return DynamicForm::make([
             DynamicField::make('dkim_info')
                 ->alert()
-                ->description('Creates a 2048-bit DKIM key on this server for a sender domain and starts signing mail from that domain. Each server gets its own selector and key. Publish the TXT record shown under "DNS records" afterwards.'),
+                ->description('Creates a 2048-bit DKIM key on this server for a sender domain and starts signing mail from that domain. Each server gets its own selector and key. Publish the TXT record shown under "Check DNS records" afterwards.'),
             DynamicField::make('domain')
                 ->text()
                 ->label('Domain')
@@ -82,6 +82,6 @@ class GenerateDkimKey extends MailAction
             return;
         }
 
-        $request->session()->flash('success', "DKIM key {$input['selector']} for {$input['domain']} created. Add the DNS records shown under \"DNS records\".");
+        $request->session()->flash('success', "DKIM key {$input['selector']} for {$input['domain']} created. Add the DNS records shown under \"Check DNS records\".");
     }
 }

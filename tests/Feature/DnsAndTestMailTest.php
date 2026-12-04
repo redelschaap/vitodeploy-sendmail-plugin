@@ -33,7 +33,7 @@ function sendmailForm(string $action): array
 }
 
 test('the DNS records guide shows copy-ready records before any check', function () {
-    $form = collect(sendmailForm('dns-records'));
+    $form = collect(sendmailForm('check-dns-records'));
     $steps = collect($form->firstWhere('name', 'records_domain_0')['componentProps']['steps']);
 
     $codes = $steps->pluck('code')->all();
@@ -69,7 +69,7 @@ test('the DNS check stores results and the guide proposes a merged SPF record', 
     ], ['example.com vito-web-1' => sendmailKeyFile()], 1));
 
     $this->actingAs($this->user)
-        ->post(sendmailFeatureAction('check-dns'))
+        ->post(sendmailFeatureAction('check-dns-records'))
         ->assertSessionDoesntHaveErrors()
         ->assertSessionHas('error');
 
@@ -90,10 +90,10 @@ test('the DNS check stores results and the guide proposes a merged SPF record', 
     ]);
 
     // The check result is shown in the form, and the records guide uses the facts.
-    $alerts = collect(sendmailForm('check-dns'))->pluck('description')->implode("\n");
+    $alerts = collect(sendmailForm('check-dns-records'))->pluck('description')->implode("\n");
     expect($alerts)->toContain('does not authorize this server');
 
-    $steps = collect(collect(sendmailForm('dns-records'))->firstWhere('name', 'records_domain_0')['componentProps']['steps']);
+    $steps = collect(collect(sendmailForm('check-dns-records'))->firstWhere('name', 'records_domain_0')['componentProps']['steps']);
     expect($steps->pluck('code')->all())
         ->toContain('v=spf1 include:_spf.google.com ip4:192.0.2.10 ~all')
         ->toContain('v=DMARC1; p=reject; rua=mailto:d@example.com')

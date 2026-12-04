@@ -119,7 +119,7 @@ class SetUpMail extends SiteMailAction
                 return;
             }
 
-            $done[] = "generated DKIM key {$input['selector']} for $domain (publish its DNS record, see \"DNS records\")";
+            $done[] = "generated DKIM key {$input['selector']} for $domain (publish its DNS record, see \"Check DNS records\")";
         }
 
         SiteMail::storeSender($this->site, $from);

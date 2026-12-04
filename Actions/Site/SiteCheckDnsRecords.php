@@ -2,9 +2,7 @@
 
 namespace App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\Site;
 
-use App\DTOs\DynamicField;
 use App\DTOs\DynamicForm;
-use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\CheckDns;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\RunsDnsCheck;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Support\Forms;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Support\MailState;
@@ -12,15 +10,16 @@ use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Support\SiteMail;
 use Illuminate\Http\Request;
 
 /**
- * The DNS check for the sender domain of this site (plus the server checks).
+ * The DNS records and DNS check for the sender domain of this site (plus the
+ * server records and checks). The results are merged into the server's.
  */
-class SiteCheckDns extends SiteMailAction
+class SiteCheckDnsRecords extends SiteMailAction
 {
     use RunsDnsCheck;
 
     public function name(): string
     {
-        return 'Check DNS';
+        return 'Check DNS records';
     }
 
     public function form(): ?DynamicForm
@@ -33,12 +32,7 @@ class SiteCheckDns extends SiteMailAction
 
         $domain = SiteMail::senderDomain($this->site, $state);
 
-        return DynamicForm::make([
-            DynamicField::make('check_info')
-                ->alert()
-                ->description("Sender domain of this site: $domain. ".CheckDns::INFO),
-            ...Forms::dnsCheckResults($state, $domain),
-        ]);
+        return DynamicForm::make(Forms::dnsRecordsAndCheck($state, [$domain], $domain));
     }
 
     public function handle(Request $request): void

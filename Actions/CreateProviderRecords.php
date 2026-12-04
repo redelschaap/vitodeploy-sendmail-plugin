@@ -48,7 +48,7 @@ class CreateProviderRecords extends MailAction
             DynamicField::make('provider_spf')
                 ->alert()
                 ->options(['type' => 'warning'])
-                ->description('SPF is never changed automatically, because a domain may only have one SPF record. Add this server to your SPF record by hand, see "DNS records".'),
+                ->description('SPF is never changed automatically, because a domain may only have one SPF record. Add this server to your SPF record by hand, see "Check DNS records".'),
             DynamicField::make('domain')
                 ->select()
                 ->label('Domain')
@@ -125,7 +125,7 @@ class CreateProviderRecords extends MailAction
             $message .= ' Already present, left unchanged: '.implode(', ', $skipped).'.';
         }
 
-        $request->session()->flash('success', $message.' Run "Check DNS" in a few minutes to verify.');
+        $request->session()->flash('success', $message.' Run "Check DNS records" in a few minutes to verify.');
     }
 
     /**

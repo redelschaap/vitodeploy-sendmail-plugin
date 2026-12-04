@@ -12,6 +12,54 @@ use Illuminate\Support\Carbon;
  */
 final class Forms
 {
+    public const CHECK_INFO = 'Click "Check DNS records" to look up DKIM, SPF and DMARC, the hostname, reverse DNS and outgoing port 25. The lookups run on this server against the public resolver 1.1.1.1, so caches on the Vito host play no role. DNS changes can take a while to propagate.';
+
+    /**
+     * The "Check DNS records" form: the records to create (one guide per domain
+     * plus the server records) followed by the results of the last check.
+     *
+     * @param  array<int, string>  $domains
+     * @return array<int, DynamicField>
+     */
+    public static function dnsRecordsAndCheck(MailState $state, array $domains, ?string $resultsDomain = null): array
+    {
+        $instructions = new DnsInstructions($state);
+
+        $fields = [
+            DynamicField::make('records_info')
+                ->alert()
+                ->description('Open a guide to copy the DNS records. '.self::CHECK_INFO.' The SPF and DMARC proposals take the records found by the last check into account.'),
+        ];
+
+        if ($domains === []) {
+            $fields[] = DynamicField::make('records_none')
+                ->alert()
+                ->options(['type' => 'warning'])
+                ->description('There are no DKIM keys yet. Use "Generate DKIM key" for each domain you send mail from.');
+        }
+
+        foreach (array_values($domains) as $i => $domain) {
+            if ($state->keys($domain) === [] && $resultsDomain !== null) {
+                $fields[] = DynamicField::make('records_no_key_'.$i)
+                    ->alert()
+                    ->options(['type' => 'warning'])
+                    ->description("$domain has no DKIM key on this server yet. Use \"Set up mail\" first.");
+            }
+
+            $fields[] = DynamicField::make('records_domain_'.$i)
+                ->guide($instructions->domainSteps($domain))
+                ->label("DNS records for $domain")
+                ->description("DKIM, SPF and DMARC for $domain");
+        }
+
+        $fields[] = DynamicField::make('records_server')
+            ->guide($instructions->serverSteps())
+            ->label('Hostname and reverse DNS')
+            ->description('A record for '.($state->myhostname() ?? 'myhostname').' and reverse DNS (PTR) for this server');
+
+        return [...$fields, ...self::dnsCheckResults($state, $resultsDomain)];
+    }
+
     /**
      * Alerts with the stored DNS check results; with $domain, only that domain's
      * results and the server checks.
@@ -32,7 +80,7 @@ final class Forms
             return [
                 DynamicField::make('check_none')
                     ->alert()
-                    ->description('No DNS check has run'.($domain !== null ? " for $domain" : '').' yet. Click "Check DNS" below.'),
+                    ->description('No DNS check has run'.($domain !== null ? " for $domain" : '').' yet. Click "Check DNS records" below.'),
             ];
         }
 
@@ -40,7 +88,7 @@ final class Forms
             DynamicField::make('check_time')
                 ->alert()
                 ->label('Last check')
-                ->description(Carbon::parse($check['checked_at'])->diffForHumans().' ('.$check['checked_at'].'). Click "Check DNS" to run it again.'),
+                ->description(Carbon::parse($check['checked_at'])->diffForHumans().' ('.$check['checked_at'].'). Click "Check DNS records" to run it again.'),
         ];
 
         foreach ($results as $i => $result) {

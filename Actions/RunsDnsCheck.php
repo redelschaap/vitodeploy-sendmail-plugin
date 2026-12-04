@@ -40,7 +40,7 @@ trait RunsDnsCheck
         $warnings = $counts[DnsCheck::WARNING] ?? 0;
         $okCount = $counts[DnsCheck::OK] ?? 0;
 
-        $summary = "DNS check finished: $okCount OK, $warnings warning(s), $errors error(s). Open \"Check DNS\" again for the details.";
+        $summary = "DNS check finished: $okCount OK, $warnings warning(s), $errors error(s). Open \"Check DNS records\" again for the details.";
 
         $request->session()->flash($errors > 0 ? 'error' : ($warnings > 0 ? 'warning' : 'success'), $summary);
     }

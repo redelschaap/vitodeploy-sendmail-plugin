@@ -44,7 +44,7 @@ function sendmailEnv(): string
 }
 
 test('the site feature is registered for app site types only', function () {
-    expect(config('site.types.laravel.features.sendmail.actions'))->toHaveKeys(['set-up-mail', 'dns-records', 'check-dns', 'send-test-mail'])
+    expect(config('site.types.laravel.features.sendmail.actions'))->toHaveKeys(['set-up-mail', 'check-dns-records', 'send-test-mail'])
         ->and(config('site.types.php.features.sendmail'))->not->toBeNull()
         ->and(config('site.types.wordpress.features.sendmail'))->not->toBeNull()
         ->and(config('site.types.load-balancer.features.sendmail'))->toBeNull()
@@ -191,9 +191,9 @@ test('site DNS records and check are limited to the sender domain', function () 
     ]);
     SiteMail::storeSender($this->site, 'hello@example.com');
 
-    $records = collect(sendmailSiteForm('dns-records'));
-    expect($records->pluck('name')->all())->toContain('records_domain')
-        ->and($records->firstWhere('name', 'records_domain')['label'])->toBe('DNS records for example.com');
+    $records = collect(sendmailSiteForm('check-dns-records'));
+    expect($records->pluck('name')->all())->toContain('records_domain_0')
+        ->and($records->firstWhere('name', 'records_domain_0')['label'])->toBe('DNS records for example.com');
 
     SSH::fake(sendmailDnsOutput([
         'TXT vito-web-1._domainkey.example.com' => ['"v=DKIM1; h=sha256; k=rsa; p='.sendmailPublicKey().'"'],
@@ -204,7 +204,7 @@ test('site DNS records and check are limited to the sender domain', function () 
     ], ['example.com vito-web-1' => sendmailKeyFile()]));
 
     $this->actingAs($this->user)
-        ->post(sendmailSiteAction('check-dns'))
+        ->post(sendmailSiteAction('check-dns-records'))
         ->assertSessionDoesntHaveErrors()
         ->assertSessionHas('success');
 
@@ -217,7 +217,7 @@ test('site DNS records and check are limited to the sender domain', function () 
         ->not->toContain('stale example.com result')
         ->and($check['facts']['spf'])->toHaveKeys(['other.test', 'example.com']);
 
-    $alerts = collect(sendmailSiteForm('check-dns'))->pluck('label')->implode("\n");
+    $alerts = collect(sendmailSiteForm('check-dns-records'))->pluck('label')->implode("\n");
     expect($alerts)->toContain('example.com · SPF · OK')
         ->not->toContain('other.test');
 });

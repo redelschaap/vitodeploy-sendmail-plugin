@@ -36,6 +36,7 @@ function sendmailScripts(): array
             'port25' => true,
             'ipv4Only' => true,
         ]],
+        'laravel-config-cache' => ['sendmail::ssh.laravel-config-cache', ['path' => $evil, 'php' => '/usr/bin/php8.4']],
         'test-mail' => ['sendmail::ssh.test-mail', ['from' => 'test@example.com', 'to' => $evil, 'myhostname' => 'mail.example.com', 'wait' => 20]],
     ];
 }

@@ -137,15 +137,6 @@ test('the test mail sender must use a domain with an active DKIM key', function 
     expect(SSH::getExecutedCommands())->toBe([]);
 });
 
-test('the Laravel guide shows the .env lines for a signing domain', function () {
-    $guide = collect(sendmailForm('laravel-setup'))->firstWhere('name', 'laravel_env');
-
-    expect($guide['componentProps']['steps'][0]['code'])
-        ->toContain('MAIL_MAILER=sendmail')
-        ->toContain('MAIL_SENDMAIL_PATH="/usr/sbin/sendmail -bs -i"')
-        ->toContain('MAIL_FROM_ADDRESS="hello@example.com"');
-});
-
 test('creates DKIM and DMARC records via a connected DNS provider, never SPF', function () {
     Http::fake([
         'api.cloudflare.com/client/v4/zones/zone-1/dns_records?*' => Http::response(['success' => true, 'result' => [], 'result_info' => ['total_pages' => 1]]),

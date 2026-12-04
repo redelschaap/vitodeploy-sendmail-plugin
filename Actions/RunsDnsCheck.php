@@ -8,23 +8,32 @@ use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Support\MailState;
 use Illuminate\Http\Request;
 
 /**
- * @mixin MailAction
+ * @mixin InteractsWithMail
  */
 trait RunsDnsCheck
 {
-    protected function runDnsCheck(Request $request, MailState $state): void
+    /**
+     * Run the DNS check for all domains, or only for $domain. A check for one
+     * domain is merged into the stored results of the other domains.
+     */
+    protected function runDnsCheck(Request $request, MailState $state, ?string $domain = null): void
     {
         $report = null;
+        $domains = $domain === null ? null : [$domain => $state->keys($domain)];
 
-        $ok = $this->remote($request, function () use (&$report, $state): void {
-            $report = (new DnsChecker($state))->run();
+        $ok = $this->remote($request, function () use (&$report, $state, $domains): void {
+            $report = (new DnsChecker($state))->run($domains);
         });
 
         if (! $ok || $report === null) {
             return;
         }
 
-        $state->setDnsCheck($report);
+        if ($domain === null) {
+            $state->setDnsCheck($report);
+        } else {
+            $state->mergeDnsCheck($report, [$domain]);
+        }
 
         $counts = array_count_values(array_column($report['results'], 'status'));
         $errors = $counts[DnsCheck::ERROR] ?? 0;

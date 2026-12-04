@@ -291,6 +291,36 @@ final class MailState
     }
 
     /**
+     * Store a check that only covered $domains: their results and facts replace
+     * the stored ones, the results of other domains are kept, and the server
+     * checks (hostname, PTR, port 25) are replaced as they always run.
+     *
+     * @param  array<string, mixed>  $check
+     * @param  array<int, string>  $domains
+     */
+    public function mergeDnsCheck(array $check, array $domains): void
+    {
+        $this->update(function (array $data) use ($check, $domains): array {
+            $previous = is_array($data['dns_check'] ?? null) ? $data['dns_check'] : ['results' => [], 'facts' => ['spf' => [], 'dmarc' => []]];
+
+            $kept = array_values(array_filter(
+                $previous['results'] ?? [],
+                fn (array $result) => $result['domain'] !== null && ! in_array($result['domain'], $domains, true)
+            ));
+
+            $merged = $check;
+            $merged['results'] = array_merge($kept, $check['results']);
+            foreach (['spf', 'dmarc'] as $kind) {
+                $merged['facts'][$kind] = array_merge($previous['facts'][$kind] ?? [], $check['facts'][$kind] ?? []);
+            }
+
+            $data['dns_check'] = $merged;
+
+            return $data;
+        });
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     public function dnsCheck(): ?array

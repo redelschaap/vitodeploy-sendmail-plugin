@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * @mixin MailAction
+ * @mixin InteractsWithMail
  */
 trait GeneratesDkimKeys
 {
@@ -21,7 +21,7 @@ trait GeneratesDkimKeys
         $output = '';
 
         $ok = $this->remote($request, function () use (&$output, $domain, $selector, $activate): void {
-            $output = $this->server->ssh()->exec(
+            $output = $this->mailServer()->ssh()->exec(
                 Script::view('dkim-generate', [
                     'domain' => $domain,
                     'selector' => $selector,

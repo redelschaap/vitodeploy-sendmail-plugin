@@ -1,6 +1,7 @@
 <?php
 
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\GenerateDkimKey;
+use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\SendTestMail;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Support\Dkim;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Support\Dmarc;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Support\Rules;
@@ -81,4 +82,28 @@ test('derives the default selector from the server name', function () {
         ->and(Rules::defaultSelector('Ünïcode_Server!!'))->toBe('vito-unicode-server')
         ->and(Rules::defaultSelector('***'))->toBe('vito')
         ->and(Rules::isSelector(Rules::defaultSelector(str_repeat('long name ', 20))))->toBeTrue();
+});
+
+test('parses the test mail output', function () {
+    $output = implode("\n", [
+        '::VITO-SENDMAIL MESSAGE-ID <vito-test-1@mail.example.com>',
+        '::VITO-SENDMAIL QUEUE-ID 4AbC12',
+        '::VITO-SENDMAIL LOG',
+        'Dec  4 12:00:00 web-1 postfix/pickup[1]: 4AbC12: uid=1000 from=<test@example.com>',
+        'Dec  4 12:00:01 web-1 postfix/smtp[2]: 4AbC12: to=<you@gmail.com>, relay=gmail-smtp-in.l.google.com[142.250.0.26]:25, status=sent (250 2.0.0 OK  1733313601 x1-20020a)',
+        '::VITO-SENDMAIL END',
+    ]);
+
+    $result = SendTestMail::parseOutput($output);
+
+    expect($result['status'])->toBe('sent')
+        ->and($result['queue_id'])->toBe('4AbC12')
+        ->and($result['summary'])->toContain('250 2.0.0 OK')
+        ->and($result['log'])->toContain('status=sent');
+
+    $deferred = SendTestMail::parseOutput(str_replace('status=sent (250 2.0.0 OK  1733313601 x1-20020a)', 'status=deferred (connect to gmail-smtp-in.l.google.com[142.250.0.26]:25: Connection timed out)', $output));
+    expect($deferred['status'])->toBe('deferred')
+        ->and($deferred['summary'])->toContain('Connection timed out');
+
+    expect(SendTestMail::parseOutput("::VITO-SENDMAIL QUEUE-ID \n::VITO-SENDMAIL LOG\n::VITO-SENDMAIL END")['status'])->toBe('unknown');
 });

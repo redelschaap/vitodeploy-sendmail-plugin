@@ -1,5 +1,6 @@
 <?php
 
+use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Support\Dns\DnsOutputParser;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
@@ -35,6 +36,7 @@ function sendmailScripts(): array
             'port25' => true,
             'ipv4Only' => true,
         ]],
+        'test-mail' => ['sendmail::ssh.test-mail', ['from' => 'test@example.com', 'to' => $evil, 'myhostname' => 'mail.example.com', 'wait' => 20]],
     ];
 }
 
@@ -55,6 +57,19 @@ test('scripts render to valid bash', function (string $view, array $data) {
 
     expect($result->successful())->toBeTrue($result->errorOutput());
 })->with(sendmailScripts());
+
+test('rendered scripts print the markers the parsers expect', function () {
+    // Blade turns "@@" into "@", so markers must survive rendering unchanged.
+    $lookup = view('sendmail::ssh.dns-lookup', ['queries' => [], 'keyFiles' => [], 'port25' => false, 'ipv4Only' => true])->render();
+    $testMail = view('sendmail::ssh.test-mail', ['from' => 'a@example.com', 'to' => 'b@example.com', 'myhostname' => 'mail.example.com', 'wait' => 1])->render();
+    $generate = view('sendmail::ssh.dkim-generate', ['domain' => 'example.com', 'selector' => 'vito', 'activate' => true])->render();
+
+    expect($lookup)->toContain('MARKER="'.DnsOutputParser::MARKER.'"')
+        ->and($testMail)->toContain('MARKER="'.DnsOutputParser::MARKER.'"')
+        ->and($generate)->toContain('echo "'.DnsOutputParser::MARKER.'-KEY-BEGIN"')
+        ->and($generate)->toContain('echo "'.DnsOutputParser::MARKER.'-KEY-END"')
+        ->and($generate)->toContain('"*@$DOMAIN"');
+});
 
 test('hostile values only appear single-quoted', function () {
     $script = view('sendmail::ssh.dkim-generate', ['domain' => "x'; touch /tmp/pwned; echo '", 'selector' => 'vito', 'activate' => true])->render();

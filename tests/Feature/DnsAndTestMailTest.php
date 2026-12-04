@@ -96,3 +96,49 @@ test('the DNS check stores results and the guide proposes a merged SPF record', 
         ->toContain('v=DMARC1; p=reject; rua=mailto:d@example.com')
         ->not->toContain('v=DMARC1; p=none; rua=mailto:dmarc-reports@example.com');
 });
+
+test('sends a test mail and reports the delivery status', function () {
+    SSH::fake(implode("\n", [
+        '::VITO-SENDMAIL MESSAGE-ID <vito-test-1@mail.example.com>',
+        '::VITO-SENDMAIL QUEUE-ID 4AbC12',
+        '::VITO-SENDMAIL LOG',
+        'Dec  4 12:00:01 web-1 postfix/smtp[2]: 4AbC12: to=<you@gmail.com>, relay=gmail-smtp-in.l.google.com[142.250.0.26]:25, status=sent (250 2.0.0 OK)',
+        '::VITO-SENDMAIL END',
+    ]));
+
+    $this->actingAs($this->user)
+        ->post(sendmailFeatureAction('send-test-mail'), ['to' => 'you@gmail.com', 'from' => 'test@example.com'])
+        ->assertSessionDoesntHaveErrors()
+        ->assertSessionHas('success');
+
+    SSH::assertExecutedContains("FROM='test@example.com'");
+    SSH::assertExecutedContains("TO='you@gmail.com'");
+    SSH::assertExecutedContains('/usr/sbin/sendmail -i -f "$FROM" -- "$TO"');
+
+    $last = (new MailState($this->service->fresh()))->lastTestMail();
+    expect($last['status'])->toBe('sent')
+        ->and($last['log'])->toContain('status=sent');
+});
+
+test('the test mail sender must use a domain with an active DKIM key', function () {
+    SSH::fake();
+
+    $this->actingAs($this->user)
+        ->post(sendmailFeatureAction('send-test-mail'), ['to' => 'you@gmail.com', 'from' => 'test@other.test'])
+        ->assertSessionHasErrors('from');
+
+    $this->actingAs($this->user)
+        ->post(sendmailFeatureAction('send-test-mail'), ['to' => "you@gmail.com\nBcc: x@evil.test", 'from' => 'test@example.com'])
+        ->assertSessionHasErrors('to');
+
+    expect(SSH::getExecutedCommands())->toBe([]);
+});
+
+test('the Laravel guide shows the .env lines for a signing domain', function () {
+    $guide = collect(sendmailForm('laravel-setup'))->firstWhere('name', 'laravel_env');
+
+    expect($guide['componentProps']['steps'][0]['code'])
+        ->toContain('MAIL_MAILER=sendmail')
+        ->toContain('MAIL_SENDMAIL_PATH="/usr/sbin/sendmail -bs -i"')
+        ->toContain('MAIL_FROM_ADDRESS="hello@example.com"');
+});

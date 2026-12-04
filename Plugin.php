@@ -12,7 +12,9 @@ use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\CheckDns;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\DeleteDkimKey;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\DnsRecords;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\GenerateDkimKey;
+use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\LaravelSetup;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\RotateDkimKey;
+use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\SendTestMail;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\Settings;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Services\Postfix;
 
@@ -36,6 +38,8 @@ class Plugin extends AbstractPlugin
     public const ACTIONS = [
         'dns-records' => ['DNS records', DnsRecords::class],
         'check-dns' => ['Check DNS', CheckDns::class],
+        'send-test-mail' => ['Send test mail', SendTestMail::class],
+        'laravel-setup' => ['Laravel setup', LaravelSetup::class],
         'generate-dkim-key' => ['Generate DKIM key', GenerateDkimKey::class],
         'rotate-dkim-key' => ['Rotate DKIM key', RotateDkimKey::class],
         'activate-dkim-key' => ['Activate DKIM key', ActivateDkimKey::class],

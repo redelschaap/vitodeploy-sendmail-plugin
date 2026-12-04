@@ -1,0 +1,8 @@
+# Always LF: the Blade templates in views/ssh become shell scripts on the server.
+* text=auto eol=lf
+
+# Keep development files out of the release zipball that Vito installs.
+/tests            export-ignore
+/.github          export-ignore
+/.gitattributes   export-ignore
+/.gitignore       export-ignore

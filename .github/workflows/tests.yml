@@ -1,0 +1,50 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    env:
+      PLUGIN_PATH: app/Vito/Plugins/Redelschaap/VitodeploySendmailPlugin
+
+    steps:
+      - name: Check out Vito 4.x
+        uses: actions/checkout@v4
+        with:
+          repository: vitodeploy/vito
+          ref: 4.x
+          path: vito
+
+      - name: Check out the plugin
+        uses: actions/checkout@v4
+        with:
+          path: vito/app/Vito/Plugins/Redelschaap/VitodeploySendmailPlugin
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: intl, ftp, zip, pdo_sqlite
+          coverage: none
+
+      - name: Install Vito dependencies
+        working-directory: vito
+        run: |
+          composer install --no-interaction --no-progress --prefer-dist
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Code style (Pint)
+        working-directory: vito
+        run: vendor/bin/pint --test "$PLUGIN_PATH"
+
+      - name: Static analysis (PHPStan)
+        working-directory: vito
+        run: vendor/bin/phpstan analyse --memory-limit=2G --no-progress -c phpstan.neon "$PLUGIN_PATH/Actions" "$PLUGIN_PATH/Services" "$PLUGIN_PATH/Support" "$PLUGIN_PATH/Plugin.php"
+
+      - name: Tests (Pest)
+        working-directory: vito
+        run: vendor/bin/pest "$PLUGIN_PATH/tests"

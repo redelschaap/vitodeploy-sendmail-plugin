@@ -25,6 +25,9 @@ function sendmailScripts(): array
         'install' => ['sendmail::ssh.install', ['myhostname' => '', 'inetProtocols' => 'ipv4']],
         'configure' => ['sendmail::ssh.configure', ['myhostname' => $evil, 'inetProtocols' => 'all']],
         'uninstall' => ['sendmail::ssh.uninstall', []],
+        'dkim-generate' => ['sendmail::ssh.dkim-generate', ['domain' => $evil, 'selector' => 'vito', 'activate' => true]],
+        'dkim-generate-pending' => ['sendmail::ssh.dkim-generate', ['domain' => 'example.com', 'selector' => $evil, 'activate' => false]],
+        'dkim-delete' => ['sendmail::ssh.dkim-delete', ['domain' => 'example.com', 'selector' => 'vito']],
     ];
 }
 
@@ -45,3 +48,9 @@ test('scripts render to valid bash', function (string $view, array $data) {
 
     expect($result->successful())->toBeTrue($result->errorOutput());
 })->with(sendmailScripts());
+
+test('hostile values only appear single-quoted', function () {
+    $script = view('sendmail::ssh.dkim-generate', ['domain' => "x'; touch /tmp/pwned; echo '", 'selector' => 'vito', 'activate' => true])->render();
+
+    expect($script)->toContain("DOMAIN='x'\\''; touch /tmp/pwned; echo '\\'''");
+});

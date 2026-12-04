@@ -20,7 +20,7 @@ test('registers the service type, feature and actions', function () {
     expect(config('service.services.postfix.type'))->toBe('mail')
         ->and(config('service.services.postfix.handler'))->toBe(Postfix::class)
         ->and(array_column(config('service.services.postfix.config_paths'), 'path'))->toBe(['/etc/postfix/main.cf', '/etc/opendkim.conf'])
-        ->and(config('server.features.sendmail.actions'))->toHaveKeys(['settings']);
+        ->and(config('server.features.sendmail.actions'))->toHaveKeys(['settings', 'generate-dkim-key']);
 });
 
 test('installs postfix as a send-only MTA with OpenDKIM', function () {
@@ -83,6 +83,16 @@ test('uninstall removes packages and configuration when no keys are left', funct
     expect(Service::query()->find($service->id))->toBeNull();
     SSH::assertExecutedContains('apt-get purge -y postfix opendkim opendkim-tools mailutils');
     SSH::assertExecutedContains('rm -rf /etc/opendkim /etc/opendkim.conf /etc/postfix');
+});
+
+test('mail actions are inactive until postfix is ready', function () {
+    $features = $this->server->features();
+    expect($features['sendmail']['actions']['generate-dkim-key']['active'])->toBeFalse();
+
+    sendmailInstallPostfix($this->server);
+    $features = $this->server->fresh()->features();
+    expect($features['sendmail']['actions']['generate-dkim-key']['active'])->toBeTrue()
+        ->and($features['sendmail']['actions']['rotate-dkim-key']['active'])->toBeFalse();
 });
 
 test('settings validate the hostname and apply it with postconf', function () {

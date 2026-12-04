@@ -7,6 +7,9 @@ use App\Plugins\RegisterServerFeature;
 use App\Plugins\RegisterServerFeatureAction;
 use App\Plugins\RegisterServiceType;
 use App\Plugins\RegisterViews;
+use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\DeleteDkimKey;
+use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\GenerateDkimKey;
+use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\RotateDkimKey;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\Settings;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Services\Postfix;
 
@@ -28,6 +31,9 @@ class Plugin extends AbstractPlugin
      * @var array<string, array{0: string, 1: class-string}>
      */
     public const ACTIONS = [
+        'generate-dkim-key' => ['Generate DKIM key', GenerateDkimKey::class],
+        'rotate-dkim-key' => ['Rotate DKIM key', RotateDkimKey::class],
+        'delete-dkim-key' => ['Delete DKIM key', DeleteDkimKey::class],
         'settings' => ['Settings', Settings::class],
     ];
 

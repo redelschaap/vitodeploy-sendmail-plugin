@@ -1,0 +1,47 @@
+<?php
+
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Process;
+use Tests\TestCase;
+
+require_once __DIR__.'/../Helpers.php';
+
+uses(TestCase::class, RefreshDatabase::class);
+
+beforeEach(function () {
+    sendmailBootPlugin();
+});
+
+/**
+ * @return array<string, array{0: string, 1: array<string, mixed>}>
+ */
+function sendmailScripts(): array
+{
+    // Hostile values: validation rejects these, but the scripts must still quote them safely.
+    $evil = "x'; touch /tmp/pwned; echo '";
+
+    return [
+        'install' => ['sendmail::ssh.install', ['myhostname' => '', 'inetProtocols' => 'ipv4']],
+        'configure' => ['sendmail::ssh.configure', ['myhostname' => $evil, 'inetProtocols' => 'all']],
+        'uninstall' => ['sendmail::ssh.uninstall', []],
+    ];
+}
+
+test('scripts render to valid bash', function (string $view, array $data) {
+    $script = view($view, $data)->render();
+
+    expect($script)->toContain('set -e')
+        ->not->toContain('{{')
+        ->not->toContain('{!!')
+        ->not->toContain('@include')
+        ->not->toContain('@if');
+
+    $file = tempnam(sys_get_temp_dir(), 'sendmail').'.sh';
+    File::put($file, $script);
+
+    $result = Process::run(['bash', '-n', $file]);
+    File::delete($file);
+
+    expect($result->successful())->toBeTrue($result->errorOutput());
+})->with(sendmailScripts());

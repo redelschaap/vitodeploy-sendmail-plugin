@@ -2,6 +2,7 @@
 
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\GenerateDkimKey;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Support\Dkim;
+use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Support\Dmarc;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Support\Rules;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Support\Txt;
 
@@ -35,6 +36,16 @@ test('splits long TXT values into strings of at most 255 characters', function (
 test('joins dig +short TXT output', function () {
     expect(Txt::joinQuoted('"v=DKIM1; k=rsa; " "p=ABC" "DEF"'))->toBe('v=DKIM1; k=rsa; p=ABCDEF')
         ->and(Txt::joinQuoted('"a\"b"'))->toBe('a"b');
+});
+
+test('validates DMARC records', function () {
+    expect(Dmarc::validate('v=DMARC1; p=none; rua=mailto:dmarc@example.com'))->toBe([])
+        ->and(Dmarc::validate('v=DMARC1; p=reject; pct=100; adkim=s; aspf=r; fo=1:d; rua=mailto:a@example.com,mailto:b@example.net!10m'))->toBe([])
+        ->and(Dmarc::validate('v=DMARC1; rua=mailto:dmarc@example.com'))->not->toBe([])
+        ->and(Dmarc::validate('v=DMARC1; p=block'))->not->toBe([])
+        ->and(Dmarc::validate('v=DMARC1; p=none; rua=dmarc@example.com'))->not->toBe([])
+        ->and(Dmarc::validate('p=none; v=DMARC1'))->not->toBe([])
+        ->and(Dmarc::validate('v=DMARC1; p=none; pct=150'))->not->toBe([]);
 });
 
 test('validates domains, selectors and email addresses strictly', function (string $value, bool $domain, bool $selector) {

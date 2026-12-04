@@ -27,7 +27,14 @@ function sendmailScripts(): array
         'uninstall' => ['sendmail::ssh.uninstall', []],
         'dkim-generate' => ['sendmail::ssh.dkim-generate', ['domain' => $evil, 'selector' => 'vito', 'activate' => true]],
         'dkim-generate-pending' => ['sendmail::ssh.dkim-generate', ['domain' => 'example.com', 'selector' => $evil, 'activate' => false]],
+        'dkim-activate' => ['sendmail::ssh.dkim-activate', ['domain' => 'example.com', 'selector' => 'vito']],
         'dkim-delete' => ['sendmail::ssh.dkim-delete', ['domain' => 'example.com', 'selector' => 'vito']],
+        'dns-lookup' => ['sendmail::ssh.dns-lookup', [
+            'queries' => [['TXT', 'example.com'], ['PTR', '192.0.2.10'], ['TXT', $evil]],
+            'keyFiles' => [['example.com', 'vito']],
+            'port25' => true,
+            'ipv4Only' => true,
+        ]],
     ];
 }
 

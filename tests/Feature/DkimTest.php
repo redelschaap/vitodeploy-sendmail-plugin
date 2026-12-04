@@ -1,6 +1,7 @@
 <?php
 
 use App\Facades\SSH;
+use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Support\Dkim;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Support\MailState;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -113,6 +114,44 @@ test('rotating rejects a selector that is already used', function () {
     $this->actingAs($this->user)
         ->post(sendmailAction('rotate-dkim-key'), ['domain' => 'example.com', 'selector' => 'vito-web-1'])
         ->assertSessionHasErrors('selector');
+});
+
+test('activating checks the DNS record first', function () {
+    $state = new MailState($this->service);
+    $state->addKey('example.com', 'vito-web-1', 'v=DKIM1; k=rsa; p='.sendmailPublicKey(), MailState::KEY_ACTIVE);
+    $state->addKey('example.com', 'vito-new', 'v=DKIM1; k=rsa; p='.sendmailPublicKey('b'), MailState::KEY_PENDING);
+
+    // The record is not published yet.
+    SSH::fake(sendmailDnsOutput(['TXT vito-new._domainkey.example.com' => []], ['example.com vito-new' => sendmailKeyFile('vito-new', key: sendmailPublicKey('b'))], null));
+
+    $this->actingAs($this->user)
+        ->post(sendmailAction('activate-dkim-key'), ['key' => Dkim::recordName('vito-new', 'example.com')])
+        ->assertSessionHasErrors('key');
+
+    expect((new MailState($this->service->fresh()))->activeKey('example.com')['selector'])->toBe('vito-web-1');
+});
+
+test('activating switches signing and retires the old key', function () {
+    $state = new MailState($this->service);
+    $state->addKey('example.com', 'vito-web-1', 'v=DKIM1; k=rsa; p='.sendmailPublicKey(), MailState::KEY_ACTIVE);
+    $state->addKey('example.com', 'vito-new', 'v=DKIM1; k=rsa; p='.sendmailPublicKey('b'), MailState::KEY_PENDING);
+
+    SSH::fake(sendmailDnsOutput(
+        ['TXT vito-new._domainkey.example.com' => ['"v=DKIM1; k=rsa; p='.sendmailPublicKey('b').'"']],
+        ['example.com vito-new' => sendmailKeyFile('vito-new', key: sendmailPublicKey('b'))],
+        null
+    ));
+
+    $this->actingAs($this->user)
+        ->post(sendmailAction('activate-dkim-key'), ['key' => Dkim::recordName('vito-new', 'example.com')])
+        ->assertSessionDoesntHaveErrors()
+        ->assertSessionHas('success');
+
+    SSH::assertExecutedContains('sendmail_remove_first_field /etc/opendkim/SigningTable "*@$DOMAIN"');
+
+    $fresh = new MailState($this->service->fresh());
+    expect($fresh->activeKey('example.com')['selector'])->toBe('vito-new')
+        ->and($fresh->key('example.com', 'vito-web-1')['status'])->toBe(MailState::KEY_RETIRED);
 });
 
 test('deleting a key requires confirmation', function () {

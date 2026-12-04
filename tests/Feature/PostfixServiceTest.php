@@ -20,7 +20,7 @@ test('registers the service type, feature and actions', function () {
     expect(config('service.services.postfix.type'))->toBe('mail')
         ->and(config('service.services.postfix.handler'))->toBe(Postfix::class)
         ->and(array_column(config('service.services.postfix.config_paths'), 'path'))->toBe(['/etc/postfix/main.cf', '/etc/opendkim.conf'])
-        ->and(config('server.features.sendmail.actions'))->toHaveKeys(['settings', 'generate-dkim-key']);
+        ->and(config('server.features.sendmail.actions'))->toHaveKeys(['generate-dkim-key', 'check-dns', 'dns-records']);
 });
 
 test('installs postfix as a send-only MTA with OpenDKIM', function () {

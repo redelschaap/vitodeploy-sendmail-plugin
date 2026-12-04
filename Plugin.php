@@ -7,7 +7,10 @@ use App\Plugins\RegisterServerFeature;
 use App\Plugins\RegisterServerFeatureAction;
 use App\Plugins\RegisterServiceType;
 use App\Plugins\RegisterViews;
+use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\ActivateDkimKey;
+use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\CheckDns;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\DeleteDkimKey;
+use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\DnsRecords;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\GenerateDkimKey;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\RotateDkimKey;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Actions\Settings;
@@ -31,8 +34,11 @@ class Plugin extends AbstractPlugin
      * @var array<string, array{0: string, 1: class-string}>
      */
     public const ACTIONS = [
+        'dns-records' => ['DNS records', DnsRecords::class],
+        'check-dns' => ['Check DNS', CheckDns::class],
         'generate-dkim-key' => ['Generate DKIM key', GenerateDkimKey::class],
         'rotate-dkim-key' => ['Rotate DKIM key', RotateDkimKey::class],
+        'activate-dkim-key' => ['Activate DKIM key', ActivateDkimKey::class],
         'delete-dkim-key' => ['Delete DKIM key', DeleteDkimKey::class],
         'settings' => ['Settings', Settings::class],
     ];

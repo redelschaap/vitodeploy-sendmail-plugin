@@ -2,7 +2,7 @@
 
 Send mail from your [VitoDeploy](https://vitodeploy.com) servers without an external mail service.
 
-The plugin installs **Postfix as a send-only MTA** with **OpenDKIM** signing on a server managed by Vito 4.x. Laravel apps on that server can then send mail with `MAIL_MAILER=sendmail`. Postfix delivers the mail itself to the receiving mail servers on port 25. There is no relayhost and no external mail service, and the plugin deliberately has no option for one.
+The plugin installs **Postfix as a send-only MTA** with **OpenDKIM** signing on a server managed by Vito 4.x. Apps on that server can then send mail through `sendmail`, for example Laravel with `MAIL_MAILER=sendmail`. Postfix delivers the mail itself to the receiving mail servers on port 25. There is no relayhost and no external mail service, and the plugin deliberately has no option for one.
 
 What you get:
 
@@ -11,7 +11,7 @@ What you get:
 - **DNS records** to copy: DKIM (split into 255-character strings when needed), SPF (merged into your existing record), DMARC, reverse DNS (PTR) and the A record for the hostname.
 - **DNS check** that runs on the server against `1.1.1.1` and reports OK / warning / error per domain for DKIM, SPF, DMARC, PTR, the hostname and outgoing port 25.
 - **Test mail** through `sendmail`, with the matching lines from the mail log.
-- **Laravel `.env` lines** for the apps on the server.
+- **Per site**: choose the sender address, get the DKIM key for its domain, and see the app settings. For Laravel sites the plugin can also update the `.env` file. There are also DNS records, a DNS check and a test mail for the site's sender domain.
 - Optional: **create the DKIM and DMARC records via a DNS provider** connected in Vito. SPF is never changed automatically.
 
 > _Screenshot placeholder: Features page with "Mail (Postfix + DKIM)" and its actions (`docs/screenshots/features.png`)_
@@ -29,7 +29,7 @@ What you get:
 2. Open a server, go to **Services > Install service**, choose **Postfix (send-only)** and install it.
    - Vito's install dialog only asks for the service and version, so the hostname (`myhostname`) is taken from `hostname -f` on the server. Change it afterwards under **Features > Mail (Postfix + DKIM) > Settings**.
    - If another MTA is installed (for example `exim4`, which some Debian images include), apt replaces it with Postfix.
-3. Go to **Features > Mail (Postfix + DKIM)** and work through the actions below.
+3. Go to **Features > Mail (Postfix + DKIM)** on the server for the server-wide settings and keys, and to **Features > Mail** on each site that sends mail.
 
 For local plugin development, place the repository in `app/Vito/Plugins/Redelschaap/VitodeploySendmailPlugin` in your Vito installation and use **Admin > Plugins > Discover**.
 
@@ -37,7 +37,9 @@ For local plugin development, place the repository in `app/Vito/Plugins/Redelsch
 
 ## Usage
 
-All actions are under **Features > Mail (Postfix + DKIM)** on the server. They are active only once Postfix is installed.
+Postfix, the DKIM keys and the hostname belong to the **server**: one key per sender domain, shared by every site on the server that sends from that domain. The **site** feature is a shortcut per app: it works with the sender domain of that site and uses the same keys. All actions are active only once Postfix is installed on the server.
+
+### Server: Features > Mail (Postfix + DKIM)
 
 | Action | What it does |
 |---|---|
@@ -46,21 +48,43 @@ All actions are under **Features > Mail (Postfix + DKIM)** on the server. They a
 | **DNS records** | Shows the records to create, ready to copy. Submitting refreshes the lookups so the SPF/DMARC proposals match your current DNS. |
 | **Check DNS** | Shows the result of the last check; submitting runs a new one. |
 | **Send test mail** | Sends a mail with `sendmail` and shows the delivery status and log lines. |
-| **Laravel setup** | Shows the `.env` lines. |
 | **Rotate DKIM key** / **Activate DKIM key** | Replaces a key in two steps (see [DKIM key rotation](#dkim-key-rotation)). |
 | **Delete DKIM key** | Deletes a key (or all keys) after confirmation. |
 | **Create DNS records via provider** | Only shown when a sender domain is in a zone of a DNS provider connected in Vito. Creates the DKIM record(s) and, if there is none, a DMARC record. |
 
+### Site: Features > Mail
+
+Available for every site type that runs an app (not for load balancers and phpMyAdmin).
+
+| Action | What it does |
+|---|---|
+| **Set up mail** | Sets the sender address of the site (default `hello@<site domain>`, or a parent domain that already has a key: `app.example.com` → `example.com`). If the domain has no DKIM key yet, it generates one (the box is ticked by default). It shows the settings for the app: `.env` lines for Laravel, `wp_mail_from` for WordPress, `mail()` with `-f` for PHP, and Nodemailer for Node/Bun. |
+| **DNS records** | The records for the site's sender domain, plus hostname and PTR. |
+| **Check DNS** | The DNS check for the site's sender domain (plus the server checks). The results are merged with those of other domains on the Features page of the server. |
+| **Send test mail** | Like the server action, with the site's sender address filled in. |
+
+> _Screenshot placeholder: site Features page with "Mail" and "Set up mail" (`docs/screenshots/site-mail.png`)_
+
 ### Laravel
 
-```dotenv
-MAIL_MAILER=sendmail
-MAIL_SENDMAIL_PATH="/usr/sbin/sendmail -bs -i"
-MAIL_FROM_ADDRESS="hello@example.com"
-MAIL_FROM_NAME="${APP_NAME}"
-```
+**Set up mail** on a Laravel site offers both options:
 
-The domain of `MAIL_FROM_ADDRESS` must be a domain **with an active DKIM key on this server**. Otherwise the mail is not signed, and DKIM and DMARC fail. Run `php artisan config:clear` after changing `.env`.
+- **Copy** the lines from "App settings":
+
+  ```dotenv
+  MAIL_MAILER=sendmail
+  MAIL_SENDMAIL_PATH="/usr/sbin/sendmail -bs -i"
+  MAIL_FROM_ADDRESS="hello@example.com"
+  ```
+
+- or tick **Update the .env file of this site**. The plugin then:
+  - reads the current `.env`;
+  - changes only `MAIL_MAILER`, `MAIL_SENDMAIL_PATH`, `MAIL_FROM_ADDRESS` (and `MAIL_DRIVER` if present);
+  - saves the file through Vito's own `.env` editor, so comments, order and other values stay as they are.
+
+  If the `.env` cannot be read (missing or empty), nothing is written. With **Refresh the config cache** ticked, `php artisan config:cache` runs as the site user, but only when the app already caches its config.
+
+The domain of `MAIL_FROM_ADDRESS` must be a domain **with an active DKIM key on this server**. Otherwise the mail is not signed, and DKIM and DMARC fail. If you edit `.env` yourself, refresh the config cache afterwards (`php artisan config:cache`, or `config:clear` if you don't cache it).
 
 ## DNS setup
 
@@ -201,7 +225,8 @@ Structure:
 ```
 Plugin.php                 registrations only (service type, feature, actions, views)
 Services/Postfix.php       the service: install, configure, uninstall, logs
-Actions/                   the feature actions (one class per action)
+Actions/                   the server feature actions (one class per action)
+Actions/Site/              the site feature actions
 Support/                   validation, type_data access, DKIM/SPF/DMARC logic, DNS check
 views/ssh/                 Blade shell scripts (rendered with escapeshellarg for every value)
 tests/                     Pest tests (unit + feature) and a fixture with real dig output
@@ -216,6 +241,8 @@ These points were checked against the Vito 4.x source; where the docs differ, th
 - Server feature actions can only report back through a toast (`session()->flash`). Results (DNS check, test mail) are stored in the service's `type_data` and shown in the action's form.
 - Server features are registered for all servers; each action is only `active()` when Postfix is installed and ready.
 - A service uninstall cannot ask for input, only validate through `deletionRules()`. Deleting DKIM keys therefore is a separate action with a confirmation.
+- Site features are registered per site type (`RegisterSiteFeature::make($type, …)`). The plugin registers its site feature for every site type that exists when it boots, except load balancers and phpMyAdmin.
+- `UpdateEnv` with `variables` replaces the whole `.env` with the given variables. The plugin therefore edits the raw content line by line and saves it with `env`.
 - Blade turns `@@` into `@`, which matters for markers in shell scripts.
 
 ## Release checklist

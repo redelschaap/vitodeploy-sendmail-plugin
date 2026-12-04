@@ -1,8 +1,11 @@
 <?php
 
 use App\Facades\SSH;
+use App\Models\DNSProvider;
+use App\Models\Domain;
 use App\Vito\Plugins\Redelschaap\VitodeploySendmailPlugin\Support\MailState;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 require_once __DIR__.'/../Helpers.php';
@@ -141,4 +144,40 @@ test('the Laravel guide shows the .env lines for a signing domain', function () 
         ->toContain('MAIL_MAILER=sendmail')
         ->toContain('MAIL_SENDMAIL_PATH="/usr/sbin/sendmail -bs -i"')
         ->toContain('MAIL_FROM_ADDRESS="hello@example.com"');
+});
+
+test('creates DKIM and DMARC records via a connected DNS provider, never SPF', function () {
+    Http::fake([
+        'api.cloudflare.com/client/v4/zones/zone-1/dns_records?*' => Http::response(['success' => true, 'result' => [], 'result_info' => ['total_pages' => 1]]),
+        'api.cloudflare.com/client/v4/zones/zone-1/dns_records' => Http::response(['success' => true, 'result' => ['id' => 'rec-'.uniqid(), 'type' => 'TXT', 'name' => 'x', 'content' => 'x', 'ttl' => 3600, 'proxied' => false]]),
+    ]);
+
+    $provider = DNSProvider::factory()->create([
+        'user_id' => $this->user->id,
+        'project_id' => $this->user->current_project_id,
+        'provider' => 'cloudflare',
+        'name' => 'Cloudflare',
+    ]);
+    Domain::factory()->create([
+        'user_id' => $this->user->id,
+        'project_id' => $this->user->current_project_id,
+        'dns_provider_id' => $provider->id,
+        'domain' => 'example.com',
+        'provider_domain_id' => 'zone-1',
+    ]);
+
+    expect($this->server->fresh()->features()['sendmail']['actions']['create-dns-records']['active'])->toBeTrue();
+
+    $this->actingAs($this->user)
+        ->post(sendmailFeatureAction('create-dns-records'), ['domain' => 'example.com', 'dkim' => true, 'dmarc' => true])
+        ->assertSessionDoesntHaveErrors()
+        ->assertSessionHas('success');
+
+    $posted = collect(Http::recorded())
+        ->filter(fn ($pair) => $pair[0]->method() === 'POST')
+        ->map(fn ($pair) => $pair[0]->data());
+
+    expect($posted->pluck('name')->all())->toBe(['vito-web-1._domainkey', '_dmarc'])
+        ->and($posted->pluck('type')->unique()->all())->toBe(['TXT'])
+        ->and($posted->pluck('content')->implode(' '))->not->toContain('v=spf1');
 });

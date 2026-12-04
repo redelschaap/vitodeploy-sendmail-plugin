@@ -28,6 +28,7 @@ What you get:
 1. In Vito, go to **Admin > Plugins**, find **Sendmail (Postfix + DKIM)** under **Community** (or install it from `https://github.com/redelschaap/vitodeploy-sendmail-plugin`), and install and enable it.
 2. Open a server, go to **Services > Install service**, choose **Postfix (send-only)** and install it.
    - Vito's install dialog only asks for the service and version, so the hostname (`myhostname`) is taken from `hostname -f` on the server. Change it afterwards under **Features > Mail (Postfix + DKIM) > Settings**.
+   - If another MTA is installed (for example `exim4`, which some Debian images include), apt replaces it with Postfix.
 3. Go to **Features > Mail (Postfix + DKIM)** and work through the actions below.
 
 For local plugin development, place the repository in `app/Vito/Plugins/Redelschaap/VitodeploySendmailPlugin` in your Vito installation and use **Admin > Plugins > Discover**.
@@ -154,7 +155,7 @@ By default Postfix only sends over IPv4 (`inet_protocols = ipv4`). Receivers lik
 
 ### Where are the logs?
 
-On the server's **Logs** page (service logs), under Postfix: the mail log (`/var/log/mail.log`), the Postfix journal and the OpenDKIM journal. Every remote command of the plugin is also logged under the server's logs (`sendmail-dkim-generate`, `sendmail-dns-check`, `sendmail-test-mail`, …).
+On the server's **Logs** page (service logs), under Postfix: the mail log (`/var/log/mail.log`), the Postfix journal and the OpenDKIM journal. `/var/log/mail.log` is written by rsyslog; on servers without rsyslog, use the journals (the test mail action falls back to `journalctl` automatically). Every remote command of the plugin is also logged under the server's logs (`sendmail-dkim-generate`, `sendmail-dns-check`, `sendmail-test-mail`, …).
 
 ## What the plugin changes on the server
 

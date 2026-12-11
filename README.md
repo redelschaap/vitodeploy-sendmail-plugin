@@ -251,4 +251,8 @@ These points were checked against the Vito 4.x source; where the docs differ, th
 - [ ] The repository is public
 - [ ] Create a GitHub **release** (not only a tag). Vito installs the zipball of the latest release.
 - [ ] Replace the screenshot placeholders in this README
-- [ ] Choose a license (the template has none)
+- [x] Choose a license (MIT)
+
+## License
+
+MIT, see [LICENSE](LICENSE).
